@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#030712">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kosmik">
+<meta name="description" content="Kalkulator Jarak Antariksa">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<meta name="format-detection" content="telephone=no">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<title>Kosmik — Penjelajah Jarak Antariksa</title>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Syne:wght@400;600&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --void: #030712;
+    --deep: #0a0f1e;
+    --nebula: #0f172a;
+    --glow: #38bdf8;
+    --aurora: #818cf8;
+    --star: #f0f9ff;
+    --dim: #475569;
+    --accent: #f472b6;
+    --gold: #fbbf24;
+    --green: #34d399;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    height: 100%;
+    width: 100%;
+    overflow-x: hidden;
+    background: var(--void);
+    color: var(--star);
+    font-family: 'Syne', sans-serif;
+  }
+
+  #starfield {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .nebula-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 60% 40% at 20% 30%, rgba(56,189,248,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 50% 60% at 80% 70%, rgba(129,140,248,0.07) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 60% 20%, rgba(244,114,182,0.04) 0%, transparent 70%);
+  }
+
+  .app {
+    position: relative;
+    z-index: 1;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    max-width: 480px;
+    margin: 0 auto;
+    padding: 0 0 40px;
+  }
+
+  .header {
+    padding: 28px 24px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .header-label {
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--glow);
+    opacity: 0.7;
+  }
+
+  .header-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 28px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--glow), var(--aurora));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: 0.05em;
+    line-height: 1;
+  }
+
+  .header-sub {
+    font-size: 11px;
+    color: var(--dim);
+    letter-spacing: 0.05em;
+    margin-top: 4px;
+  }
+
+  .section-label {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+    padding: 0 24px;
+    margin: 20px 0 10px;
+  }
+
+  .selector-block {
+    padding: 0 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .object-btn {
+    background: linear-gradient(135deg, rgba(15,23,42,0.9), rgba(10,15,30,0.9));
+    border: 1px solid rgba(56,189,248,0.15);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    overflow: hidden;
+    width: 100%;
+    text-align: left;
+  }
+
+  .object-btn::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(56,189,248,0.05), rgba(129,140,248,0.05));
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .object-btn:active::before { opacity: 1; }
+  .object-btn.selected {
+    border-color: rgba(56,189,248,0.5);
+    box-shadow: 0 0 20px rgba(56,189,248,0.1), inset 0 0 20px rgba(56,189,248,0.03);
+  }
+
+  .obj-icon {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 24px;
+    flex-shrink: 0;
+  }
+
+  .obj-info { flex: 1; min-width: 0; }
+  .obj-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--star);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .obj-type {
+    font-size: 10px;
+    color: var(--dim);
+    margin-top: 2px;
+    letter-spacing: 0.05em;
+  }
+
+  .obj-tag {
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 20px;
+    font-family: 'Orbitron', monospace;
+    letter-spacing: 0.05em;
+    flex-shrink: 0;
+  }
+
+  .tag-planet { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .tag-star { background: rgba(251,191,36,0.15); color: var(--gold); border: 1px solid rgba(251,191,36,0.3); }
+  .tag-galaxy { background: rgba(244,114,182,0.15); color: var(--accent); border: 1px solid rgba(244,114,182,0.3); }
+  .tag-moon { background: rgba(148,163,184,0.15); color: #94a3b8; border: 1px solid rgba(148,163,184,0.3); }
+  .tag-nebula { background: rgba(129,140,248,0.15); color: var(--aurora); border: 1px solid rgba(129,140,248,0.3); }
+  .tag-dwarf { background: rgba(251,146,60,0.15); color: #fb923c; border: 1px solid rgba(251,146,60,0.3); }
+
+  .swap-row {
+    display: flex;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .swap-btn {
+    background: linear-gradient(135deg, rgba(56,189,248,0.2), rgba(129,140,248,0.2));
+    border: 1px solid rgba(56,189,248,0.4);
+    border-radius: 50%;
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 18px;
+    transition: transform 0.3s ease;
+    color: var(--glow);
+  }
+  .swap-btn:active { transform: rotate(180deg); }
+
+  .connector {
+    width: 1px;
+    height: 20px;
+    background: linear-gradient(to bottom, rgba(56,189,248,0.3), rgba(129,140,248,0.3));
+    margin: 0 auto;
+  }
+
+  .calc-btn {
+    margin: 20px 16px 0;
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    border: none;
+    border-radius: 16px;
+    padding: 18px;
+    font-family: 'Orbitron', monospace;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.15em;
+    color: white;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    width: calc(100% - 32px);
+    position: relative;
+    overflow: hidden;
+  }
+  .calc-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, rgba(255,255,255,0.1), transparent);
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .calc-btn:active::after { opacity: 1; }
+  .calc-btn:active { transform: scale(0.98); }
+
+  .result-panel {
+    margin: 20px 16px 0;
+    background: linear-gradient(135deg, rgba(2,132,199,0.08), rgba(99,102,241,0.08));
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 20px;
+    padding: 20px;
+    display: none;
+    animation: fadeUp 0.4s ease;
+  }
+  .result-panel.visible { display: block; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(16px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .result-route {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+  .result-obj {
+    font-family: 'Orbitron', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--glow);
+  }
+  .result-arrow { color: var(--dim); font-size: 14px; }
+
+  .result-main {
+    text-align: center;
+    margin: 20px 0;
+    padding: 16px;
+    background: rgba(0,0,0,0.3);
+    border-radius: 12px;
+    border: 1px solid rgba(56,189,248,0.1);
+  }
+
+  .result-value {
+    font-family: 'Orbitron', monospace;
+    font-size: 32px;
+    font-weight: 900;
+    background: linear-gradient(135deg, var(--glow), var(--aurora));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    word-break: break-all;
+  }
+  .result-unit {
+    font-size: 12px;
+    color: var(--dim);
+    margin-top: 4px;
+    letter-spacing: 0.1em;
+  }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 12px;
+  }
+
+  .metric-card {
+    background: rgba(0,0,0,0.4);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+    padding: 12px;
+    text-align: center;
+  }
+  .metric-val {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--star);
+    line-height: 1.3;
+    word-break: break-all;
+  }
+  .metric-label {
+    font-size: 9px;
+    color: var(--dim);
+    margin-top: 4px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .fun-fact {
+    margin-top: 14px;
+    padding: 12px 14px;
+    background: rgba(251,191,36,0.06);
+    border: 1px solid rgba(251,191,36,0.2);
+    border-radius: 10px;
+    display: flex;
+    gap: 10px;
+    align-items: flex-start;
+  }
+  .fact-text { font-size: 11px; color: #cbd5e1; line-height: 1.6; }
+
+  .travel-section { margin-top: 12px; }
+  .travel-title {
+    font-size: 9px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--dim);
+    margin-bottom: 8px;
+  }
+  .travel-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 6px;
+  }
+  .travel-card {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 8px;
+    padding: 10px 6px;
+    text-align: center;
+  }
+  .travel-icon { font-size: 18px; display: block; margin-bottom: 4px; }
+  .travel-time {
+    font-family: 'Orbitron', monospace;
+    font-size: 10px;
+    color: var(--star);
+    word-break: break-all;
+    line-height: 1.3;
+  }
+  .travel-label {
+    font-size: 8px;
+    color: var(--dim);
+    margin-top: 3px;
+    letter-spacing: 0.05em;
+  }
+
+  .compare-bar {
+    margin-top: 12px;
+    padding: 12px;
+    background: rgba(0,0,0,0.3);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 10px;
+  }
+  .compare-label { font-size: 9px; color: var(--dim); letter-spacing: 0.2em; text-transform: uppercase; margin-bottom: 8px; }
+  .compare-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+  .compare-icon { font-size: 14px; width: 20px; text-align: center; }
+  .compare-text { font-size: 10px; color: #94a3b8; flex: 1; }
+  .compare-ratio { font-family: 'Orbitron', monospace; font-size: 9px; color: var(--glow); }
+  .separator { height: 1px; background: rgba(255,255,255,0.04); margin: 6px 0; }
+
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(3,7,18,0.97);
+    z-index: 100;
+    display: flex;
+    flex-direction: column;
+    transform: translateY(100%);
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .modal-overlay.open { transform: translateY(0); }
+
+  .modal-header {
+    padding: 20px 20px 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-shrink: 0;
+  }
+  .modal-title {
+    font-family: 'Orbitron', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--glow);
+    letter-spacing: 0.1em;
+  }
+  .modal-close {
+    background: rgba(255,255,255,0.08);
+    border: none;
+    border-radius: 50%;
+    width: 32px;
+    height: 32px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: var(--star);
+    font-size: 16px;
+  }
+
+  .modal-search {
+    padding: 12px 16px;
+    flex-shrink: 0;
+  }
+  .search-input {
+    width: 100%;
+    background: rgba(15,23,42,0.8);
+    border: 1px solid rgba(56,189,248,0.2);
+    border-radius: 12px;
+    padding: 12px 16px;
+    color: var(--star);
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    outline: none;
+  }
+  .search-input::placeholder { color: var(--dim); }
+  .search-input:focus { border-color: rgba(56,189,248,0.5); }
+
+  .filter-row {
+    padding: 0 16px 12px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    flex-shrink: 0;
+  }
+  .filter-chip {
+    background: rgba(15,23,42,0.8);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 5px 12px;
+    font-size: 10px;
+    color: var(--dim);
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+  .filter-chip.active {
+    background: rgba(56,189,248,0.15);
+    border-color: rgba(56,189,248,0.4);
+    color: var(--glow);
+  }
+
+  .modal-list {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 12px 40px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .modal-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    border-radius: 14px;
+    cursor: pointer;
+    transition: background 0.15s;
+    margin-bottom: 4px;
+  }
+  .modal-item:active { background: rgba(56,189,248,0.08); }
+
+  .modal-item-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+
+  .modal-item-info { flex: 1; min-width: 0; }
+  .modal-item-name {
+    font-family: 'Orbitron', monospace;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--star);
+  }
+  .modal-item-desc {
+    font-size: 10px;
+    color: var(--dim);
+    margin-top: 2px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .modal-item-dist {
+    font-family: 'Orbitron', monospace;
+    font-size: 9px;
+    color: var(--glow);
+    text-align: right;
+    flex-shrink: 0;
+    max-width: 70px;
+  }
+
+  .install-banner {
+    margin: 16px 16px 0;
+    background: linear-gradient(135deg, rgba(99,102,241,0.15), rgba(244,114,182,0.10));
+    border: 1px solid rgba(99,102,241,0.3);
+    border-radius: 14px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+  }
+  .install-icon { font-size: 24px; flex-shrink: 0; }
+  .install-text { flex: 1; }
+  .install-title { font-size: 12px; font-weight: 600; color: var(--aurora); }
+  .install-sub { font-size: 10px; color: var(--dim); margin-top: 2px; }
+  .install-banner.hidden { display: none; }
+
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--dim);
+    font-size: 12px;
+  }
+  .empty-icon { font-size: 32px; display: block; margin-bottom: 8px; opacity: 0.5; }
+
+  ::-webkit-scrollbar { width: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: rgba(56,189,248,0.2); border-radius: 2px; }
+</style>
+</head>
+<body>
+
+<canvas id="starfield"></canvas>
+<div class="nebula-bg"></div>
+
+<div class="app">
+  <div class="header">
+    <div class="header-label">✦ Penjelajah Antariksa</div>
+    <div class="header-title">KOSMIK</div>
+    <div class="header-sub">Kalkulator jarak antar benda langit</div>
+  </div>
+
+  <div class="install-banner" id="installBanner">
+    <div class="install-icon">📲</div>
+    <div class="install-text">
+      <div class="install-title">Pasang di Ponselmu</div>
+      <div class="install-sub">Tambahkan ke layar utama untuk akses cepat</div>
+    </div>
+    <div style="color:var(--aurora);font-size:18px">›</div>
+  </div>
+
+  <div class="section-label">▸ Titik Asal</div>
+  <div class="selector-block">
+    <button class="object-btn" id="originBtn" onclick="openModal('origin')">
+      <div class="obj-icon" id="originIcon" style="background:rgba(52,211,153,0.1)">🌍</div>
+      <div class="obj-info">
+        <div class="obj-name" id="originName">Bumi</div>
+        <div class="obj-type" id="originType">Planet · Tata Surya</div>
+      </div>
+      <span class="obj-tag tag-planet" id="originTag">Planet</span>
+    </button>
+  </div>
+
+  <div style="display:flex;flex-direction:column;align-items:center;margin:6px 0">
+    <div class="connector"></div>
+    <button class="swap-btn" onclick="swapObjects()">⇅</button>
+    <div class="connector"></div>
+  </div>
+
+  <div class="section-label">▸ Titik Tujuan</div>
+  <div class="selector-block">
+    <button class="object-btn" id="destBtn" onclick="openModal('dest')">
+      <div class="obj-icon" id="destIcon" style="background:rgba(251,191,36,0.1)">☀️</div>
+      <div class="obj-info">
+        <div class="obj-name" id="destName">Matahari</div>
+        <div class="obj-type" id="destType">Bintang · Tata Surya</div>
+      </div>
+      <span class="obj-tag tag-star" id="destTag">Bintang</span>
+    </button>
+  </div>
+
+  <button class="calc-btn" onclick="calculate()">⟴ HITUNG JARAK</button>
+
+  <div class="result-panel" id="resultPanel">
+    <div class="result-route">
+      <span class="result-obj" id="resOrigin">Bumi</span>
+      <span class="result-arrow">━━▶</span>
+      <span class="result-obj" id="resDest">Matahari</span>
+    </div>
+
+    <div class="result-main">
+      <div class="result-value" id="resLY">—</div>
+      <div class="result-unit">TAHUN CAHAYA</div>
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric-card">
+        <div class="metric-val" id="resKM">—</div>
+        <div class="metric-label">Kilometer</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="resAU">—</div>
+        <div class="metric-label">Unit Astronomi (AU)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="resLM">—</div>
+        <div class="metric-label">Menit Cahaya</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val" id="resLS">—</div>
+        <div class="metric-label">Detik Cahaya</div>
+      </div>
+    </div>
+
+    <div class="travel-section">
+      <div class="travel-title">⏱ Waktu Perjalanan</div>
+      <div class="travel-grid">
+        <div class="travel-card">
+          <span class="travel-icon">✈️</span>
+          <div class="travel-time" id="travelPlane">—</div>
+          <div class="travel-label">Pesawat</div>
+        </div>
+        <div class="travel-card">
+          <span class="travel-icon">🚀</span>
+          <div class="travel-time" id="travelRocket">—</div>
+          <div class="travel-label">Roket NASA</div>
+        </div>
+        <div class="travel-card">
+          <span class="travel-icon">💡</span>
+          <div class="travel-time" id="travelLight">—</div>
+          <div class="travel-label">Kecepatan Cahaya</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="compare-bar">
+      <div class="compare-label">⚖ Perbandingan</div>
+      <div id="compareItems"></div>
+    </div>
+
+    <div class="fun-fact">
+      <span style="font-size:16px;flex-shrink:0">💡</span>
+      <span class="fact-text" id="funFact">Memuat fakta menarik...</span>
+    </div>
+  </div>
+
+  <div style="height:20px"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal-header">
+    <div class="modal-title" id="modalTitle">PILIH BENDA LANGIT</div>
+    <button class="modal-close" onclick="closeModal()">✕</button>
+  </div>
+  <div class="modal-search">
+    <input class="search-input" id="searchInput" type="text" placeholder="Cari nama benda langit..." oninput="filterObjects()">
+  </div>
+  <div class="filter-row" id="filterRow"></div>
+  <div class="modal-list" id="modalList"></div>
+</div>
+
+<script>
+// STARFIELD
+const canvas = document.getElementById('starfield');
+const ctx = canvas.getContext('2d');
+let stars = [];
+
+function initStars() {
+  canvas.width = window.innerWidth;
+  canvas.height = window.innerHeight;
+  stars = [];
+  for (let i = 0; i < 200; i++) {
+    stars.push({ x: Math.random()*canvas.width, y: Math.random()*canvas.height, r: Math.random()*1.4, a: Math.random(), speed: Math.random()*0.005+0.002 });
+  }
+}
+
+function drawStars() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const t = Date.now() * 0.001;
+  stars.forEach(s => {
+    const alpha = 0.3 + 0.5 * Math.abs(Math.sin(t * s.speed * 10 + s.a * 100));
+    ctx.beginPath();
+    ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+    ctx.fillStyle = `rgba(240,249,255,${alpha})`;
+    ctx.fill();
+  });
+  requestAnimationFrame(drawStars);
+}
+initStars();
+drawStars();
+window.addEventListener('resize', initStars);
+
+// DATA
+const OBJECTS = [
+  { id:'sun', name:'Matahari', type:'Bintang', category:'tata-surya', icon:'☀️', iconBg:'rgba(251,191,36,0.15)', tag:'tag-star', tagLabel:'Bintang', distFromSun:0, desc:'Bintang pusat Tata Surya', fact:'Cahaya Matahari membutuhkan sekitar 8 menit 20 detik untuk mencapai Bumi.' },
+  { id:'mercury', name:'Merkurius', type:'Planet', category:'tata-surya', icon:'🪨', iconBg:'rgba(148,163,184,0.15)', tag:'tag-planet', tagLabel:'Planet', distFromSun:0.387, desc:'Planet terkecil dan terdekat dari Matahari', fact:'Merkurius mengalami perubahan suhu paling ekstrem: -180°C hingga 430°C!' },
+  { id:'venus', name:'Venus', type:'Planet', category:'tata-surya', icon:'🌕', iconBg:'rgba(251,191,36,0.1)', tag:'tag-planet', tagLabel:'Planet', distFromSun:0.723, desc:'Planet terpanas di Tata Surya (460°C)', fact:'Venus berotasi berlawanan arah dari planet lain — matahari di Venus terbit dari barat!' },
+  { id:'earth', name:'Bumi', type:'Planet', category:'tata-surya', icon:'🌍', iconBg:'rgba(52,211,153,0.1)', tag:'tag-planet', tagLabel:'Planet', distFromSun:1.0, desc:'Satu-satunya planet berpenghuni yang diketahui', fact:'Bumi adalah satu-satunya planet yang diketahui memiliki kehidupan di alam semesta yang luas ini.' },
+  { id:'moon', name:'Bulan', type:'Bulan', category:'tata-surya', icon:'🌙', iconBg:'rgba(148,163,184,0.1)', tag:'tag-moon', tagLabel:'Bulan', distFromSun:1.00257, desc:'Satelit alami Bumi (384.400 km)', fact:'Bulan menjauh dari Bumi sekitar 3,8 cm setiap tahunnya akibat interaksi pasang surut.' },
+  { id:'mars', name:'Mars', type:'Planet', category:'tata-surya', icon:'🔴', iconBg:'rgba(239,68,68,0.1)', tag:'tag-planet', tagLabel:'Planet', distFromSun:1.524, desc:'Planet Merah dengan gunung tertinggi di Tata Surya', fact:'Olympus Mons di Mars adalah gunung berapi terbesar di Tata Surya, 3× lebih tinggi dari Everest!' },
+  { id:'asteroidbelt', name:'Sabuk Asteroid', type:'Wilayah', category:'tata-surya', icon:'🪨', iconBg:'rgba(120,113,108,0.15)', tag:'tag-dwarf', tagLabel:'Wilayah', distFromSun:2.7, desc:'Wilayah antara Mars dan Jupiter', fact:'Sabuk Asteroid mengandung jutaan batuan luar angkasa, namun masanya hanya 4% dari Bulan kita.' },
+  { id:'jupiter', name:'Jupiter', type:'Planet', category:'tata-surya', icon:'🪐', iconBg:'rgba(251,191,36,0.08)', tag:'tag-planet', tagLabel:'Planet', distFromSun:5.203, desc:'Planet terbesar di Tata Surya', fact:'Bintik Merah Besar Jupiter adalah badai yang sudah berlangsung lebih dari 400 tahun!' },
+  { id:'saturn', name:'Saturnus', type:'Planet', category:'tata-surya', icon:'🪐', iconBg:'rgba(234,179,8,0.08)', tag:'tag-planet', tagLabel:'Planet', distFromSun:9.537, desc:'Planet dengan cincin paling indah', fact:'Saturnus memiliki kepadatan lebih rendah dari air — ia akan mengambang jika ada lautan cukup besar!' },
+  { id:'uranus', name:'Uranus', type:'Planet', category:'tata-surya', icon:'🔵', iconBg:'rgba(6,182,212,0.1)', tag:'tag-planet', tagLabel:'Planet', distFromSun:19.191, desc:'Planet es yang berotasi miring 98°', fact:'Uranus berotasi dengan poros hampir horizontal — seolah planet ini "menggelinding" mengelilingi Matahari.' },
+  { id:'neptune', name:'Neptunus', type:'Planet', category:'tata-surya', icon:'🔵', iconBg:'rgba(59,130,246,0.1)', tag:'tag-planet', tagLabel:'Planet', distFromSun:30.069, desc:'Planet terjauh di Tata Surya', fact:'Angin di Neptunus bisa mencapai 2.100 km/jam — tercepat di Tata Surya!' },
+  { id:'pluto', name:'Pluto', type:'Planet Kerdil', category:'tata-surya', icon:'🌑', iconBg:'rgba(99,102,241,0.1)', tag:'tag-dwarf', tagLabel:'Kerdil', distFromSun:39.5, desc:'Planet kerdil legendaris', fact:'Pluto lebih kecil dari Bulan kita dan memiliki "hati" berbentuk es nitrogen bernama Tombaugh Regio!' },
+  { id:'eris', name:'Eris', type:'Planet Kerdil', category:'tata-surya', icon:'⚫', iconBg:'rgba(51,65,85,0.2)', tag:'tag-dwarf', tagLabel:'Kerdil', distFromSun:68, desc:'Planet kerdil yang lebih besar dari Pluto', fact:'Penemuan Eris tahun 2005 adalah alasan mengapa Pluto diturunkan statusnya menjadi planet kerdil!' },
+  { id:'voyager1', name:'Voyager 1', type:'Wahana Antariksa', category:'tata-surya', icon:'🛸', iconBg:'rgba(56,189,248,0.1)', tag:'tag-moon', tagLabel:'Wahana', distFromSun:163, desc:'Objek buatan manusia terjauh dari Bumi', fact:'Voyager 1 diluncurkan 1977 dan kini di ruang antarbintang. Foto ikonik "Pale Blue Dot" diambil darinya!' },
+  { id:'proxima', name:'Proxima Centauri', type:'Bintang', category:'bintang', icon:'⭐', iconBg:'rgba(244,114,182,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:268335, desc:'Bintang terdekat dari Tata Surya (4,24 th cahaya)', fact:'Proxima Centauri memiliki planet di zona layak huni bernama Proxima b — kandidat pencarian kehidupan!' },
+  { id:'alphaCentA', name:'Alpha Centauri A', type:'Bintang', category:'bintang', icon:'🌟', iconBg:'rgba(251,191,36,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:276163, desc:'Bintang terang mirip Matahari (4,37 th cahaya)', fact:'Alpha Centauri A hampir identik dengan Matahari dalam ukuran dan suhu — kembaran kosmik kita!' },
+  { id:'barnard', name:'Bintang Barnard', type:'Bintang', category:'bintang', icon:'🔴', iconBg:'rgba(239,68,68,0.1)', tag:'tag-star', tagLabel:'Bintang', distFromSun:377800, desc:'Bintang dengan gerakan diri tercepat (5,96 th cahaya)', fact:'Bintang Barnard bergerak melintasi langit lebih cepat dari bintang lain yang kita amati di langit!' },
+  { id:'sirius', name:'Sirius', type:'Bintang', category:'bintang', icon:'💫', iconBg:'rgba(56,189,248,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:543000, desc:'Bintang paling terang di langit malam (8,6 th cahaya)', fact:'Sirius 25× lebih bercahaya dari Matahari! Mesir kuno merayakan kemunculannya sebagai tanda banjir Nil.' },
+  { id:'vega', name:'Vega', type:'Bintang', category:'bintang', icon:'⭐', iconBg:'rgba(129,140,248,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:1524150, desc:'Bintang cerah di rasi Lyra (25 th cahaya)', fact:'Vega adalah bintang yang digunakan dalam film Contact (1997) sebagai sumber sinyal alien pertama!' },
+  { id:'betelgeuse', name:'Betelgeuse', type:'Bintang Raksasa', category:'bintang', icon:'🔴', iconBg:'rgba(239,68,68,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:38700000, desc:'Bintang raksasa merah di rasi Orion (~700 th cahaya)', fact:'Betelgeuse sangat besar — jika menggantikan Matahari, ia akan menelan planet Jupiter! Siap meledak supernova.' },
+  { id:'polaris', name:'Polaris (Bintang Utara)', type:'Bintang', category:'bintang', icon:'🌠', iconBg:'rgba(99,102,241,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:24400000, desc:'Bintang penunjuk arah utara (433 th cahaya)', fact:'Polaris bukan selalu "bintang utara" — dalam 14.000 tahun, bintang Vega yang akan jadi penunjuk utara!' },
+  { id:'rigel', name:'Rigel', type:'Bintang', category:'bintang', icon:'🔵', iconBg:'rgba(59,130,246,0.12)', tag:'tag-star', tagLabel:'Bintang', distFromSun:46400000, desc:'Bintang biru paling terang di Orion (863 th cahaya)', fact:'Rigel 120.000× lebih bercahaya dari Matahari kita — salah satu bintang paling bercahaya yang diketahui!' },
+  { id:'orionnebula', name:'Nebula Orion', type:'Nebula', category:'nebula', icon:'🌌', iconBg:'rgba(129,140,248,0.15)', tag:'tag-nebula', tagLabel:'Nebula', distFromSun:7340000, desc:'Nursery bintang terdekat (1.344 th cahaya)', fact:'Nebula Orion adalah tempat lahir bintang aktif — ribuan bintang baru sedang terbentuk di sana saat ini!' },
+  { id:'crab', name:'Nebula Kepiting', type:'Nebula', category:'nebula', icon:'💥', iconBg:'rgba(244,114,182,0.12)', tag:'tag-nebula', tagLabel:'Nebula', distFromSun:37000000, desc:'Sisa supernova tahun 1054 M (6.500 th cahaya)', fact:'Supernova yang menciptakan Nebula Kepiting terlihat dari Bumi dengan mata telanjang siang hari selama 23 hari!' },
+  { id:'eagle', name:'Nebula Elang', type:'Nebula', category:'nebula', icon:'🦅', iconBg:'rgba(52,211,153,0.1)', tag:'tag-nebula', tagLabel:'Nebula', distFromSun:35700000, desc:'"Pilar Penciptaan" — 7.000 th cahaya', fact:'Foto Hubble "Pilar Penciptaan" dari Nebula Elang adalah salah satu gambar astronomi paling ikonik sepanjang masa!' },
+  { id:'milkyway', name:'Pusat Bima Sakti', type:'Galaksi', category:'galaksi', icon:'🌀', iconBg:'rgba(244,114,182,0.12)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:1558000000, desc:'Pusat galaksi kita (26.000 th cahaya)', fact:'Di pusat Bima Sakti terdapat lubang hitam supermasif Sagittarius A* bermassa 4 juta kali Matahari!' },
+  { id:'lmc', name:'Awan Magellan Besar', type:'Galaksi Satelit', category:'galaksi', icon:'☁️', iconBg:'rgba(56,189,248,0.1)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:9340000000, desc:'Galaksi satelit terdekat (160.000 th cahaya)', fact:'Awan Magellan Besar hanya bisa dilihat dari belahan selatan Bumi dengan mata telanjang!' },
+  { id:'andromeda', name:'Galaksi Andromeda (M31)', type:'Galaksi', category:'galaksi', icon:'🌀', iconBg:'rgba(129,140,248,0.15)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:131000000000, desc:'Galaksi spiral terdekat (2,5 juta th cahaya)', fact:'Andromeda dan Bima Sakti sedang mendekat! Dalam ~4,5 miliar tahun mereka akan bergabung menjadi "Milkdromeda".' },
+  { id:'sombrero', name:'Galaksi Sombrero (M104)', type:'Galaksi', category:'galaksi', icon:'🎩', iconBg:'rgba(251,191,36,0.1)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:1682400000000, desc:'Galaksi berbentuk topi (29 juta th cahaya)', fact:'Galaksi Sombrero memiliki lubang hitam supermasif bermassa 1 miliar kali Matahari di pusatnya!' },
+  { id:'virgoA', name:'Virgo A / M87', type:'Galaksi Eliptis', category:'galaksi', icon:'⚫', iconBg:'rgba(51,65,85,0.2)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:3072000000000, desc:'Galaksi dengan foto lubang hitam pertama (53 jt th cahaya)', fact:'Foto lubang hitam pertama dalam sejarah diambil dari pusat M87 pada April 2019 oleh Event Horizon Telescope!' },
+  { id:'gnz11', name:'GN-z11', type:'Galaksi', category:'galaksi', icon:'✨', iconBg:'rgba(244,114,182,0.15)', tag:'tag-galaxy', tagLabel:'Galaksi', distFromSun:321000000000000, desc:'Salah satu galaksi tertua yang diketahui (~13,4 miliar th cahaya)', fact:'Cahaya GN-z11 berasal dari ~400 juta tahun setelah Big Bang (13,8 miliar tahun lalu). GN-z11 tidak bisa berusia 13,8 miliar th cahaya karena galaksi butuh waktu untuk terbentuk setelah Big Bang!' },
+];
+
+// STATE
+let currentOrigin = OBJECTS.find(o => o.id === 'earth');
+let currentDest = OBJECTS.find(o => o.id === 'sun');
+let modalTarget = 'origin';
+let activeFilter = 'semua';
+let deferredPrompt = null;
+
+// PWA
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  document.getElementById('installBanner').classList.remove('hidden');
+});
+
+document.getElementById('installBanner').addEventListener('click', async () => {
+  if (!deferredPrompt) {
+    alert('Cara pasang di iPhone (Safari):\n1. Tap tombol Bagikan (⬆️)\n2. Pilih "Tambahkan ke Layar Utama"\n3. Tap "Tambahkan"\n\nCara pasang di Android (Chrome):\nTunggu banner muncul atau buka menu ⋮ dan pilih "Pasang Aplikasi"');
+    return;
+  }
+  deferredPrompt.prompt();
+  const { outcome } = await deferredPrompt.userChoice;
+  if (outcome === 'accepted') {
+    document.getElementById('installBanner').classList.add('hidden');
+    deferredPrompt = null;
+  }
+});
+
+// MODAL
+function openModal(target) {
+  modalTarget = target;
+  document.getElementById('modal').classList.add('open');
+  document.getElementById('modalTitle').textContent = target === 'origin' ? 'PILIH TITIK ASAL' : 'PILIH TITIK TUJUAN';
+  document.getElementById('searchInput').value = '';
+  activeFilter = 'semua';
+  buildFilterChips();
+  renderList(OBJECTS);
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+function buildFilterChips() {
+  const cats = ['semua','tata-surya','bintang','nebula','galaksi'];
+  const labels = { 'semua':'🌌 Semua','tata-surya':'☀️ Tata Surya','bintang':'⭐ Bintang','nebula':'💫 Nebula','galaksi':'🌀 Galaksi' };
+  document.getElementById('filterRow').innerHTML = cats.map(c =>
+    `<div class="filter-chip ${c===activeFilter?'active':''}" onclick="setFilter('${c}')">${labels[c]}</div>`
+  ).join('');
+}
+
+function setFilter(cat) {
+  activeFilter = cat;
+  buildFilterChips();
+  filterObjects();
+}
+
+function filterObjects() {
+  const q = document.getElementById('searchInput').value.toLowerCase().trim();
+  let list = OBJECTS;
+  if (activeFilter !== 'semua') list = list.filter(o => o.category === activeFilter);
+  if (q) list = list.filter(o => o.name.toLowerCase().includes(q) || o.desc.toLowerCase().includes(q));
+  renderList(list);
+}
+
+function renderList(list) {
+  const el = document.getElementById('modalList');
+  if (!list.length) {
+    el.innerHTML = `<div class="empty-state"><span class="empty-icon">🔭</span>Tidak ditemukan benda langit.</div>`;
+    return;
+  }
+  el.innerHTML = list.map(o => {
+    const distText = o.distFromSun === 0 ? 'Pusat ref.' : formatDistShort(o.distFromSun * 1.496e8);
+    return `<div class="modal-item" onclick="selectObject('${o.id}')">
+      <div class="modal-item-icon" style="background:${o.iconBg}">${o.icon}</div>
+      <div class="modal-item-info">
+        <div class="modal-item-name">${o.name}</div>
+        <div class="modal-item-desc">${o.desc}</div>
+      </div>
+      <div class="modal-item-dist">${distText}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectObject(id) {
+  const obj = OBJECTS.find(o => o.id === id);
+  if (!obj) return;
+  if (modalTarget === 'origin') currentOrigin = obj;
+  else currentDest = obj;
+  updateButtons();
+  closeModal();
+  document.getElementById('resultPanel').classList.remove('visible');
+}
+
+function updateButtons() {
+  ['origin','dest'].forEach(k => {
+    const obj = k === 'origin' ? currentOrigin : currentDest;
+    document.getElementById(k+'Icon').textContent = obj.icon;
+    document.getElementById(k+'Icon').style.background = obj.iconBg;
+    document.getElementById(k+'Name').textContent = obj.name;
+    document.getElementById(k+'Type').textContent = obj.type + ' · ' + getCatLabel(obj.category);
+    document.getElementById(k+'Tag').className = 'obj-tag ' + obj.tag;
+    document.getElementById(k+'Tag').textContent = obj.tagLabel;
+  });
+}
+
+function getCatLabel(c) {
+  return { 'tata-surya':'Tata Surya','bintang':'Bintang','nebula':'Nebula','galaksi':'Galaksi' }[c] || c;
+}
+
+function swapObjects() {
+  [currentOrigin, currentDest] = [currentDest, currentOrigin];
+  updateButtons();
+  document.getElementById('resultPanel').classList.remove('visible');
+}
+
+// CONSTANTS
+const LY_KM = 9.461e12;
+const AU_KM = 1.496e8;
+const LM_KM = 1.799e7;
+const LS_KM = 299792;
+const PLANE_KMH = 900;
+const ROCKET_KMH = 56327;
+const LIGHT_KMH = 1079251200;
+
+function calculate() {
+  if (currentOrigin.id === currentDest.id) {
+    alert('Pilih dua benda langit yang berbeda!');
+    return;
+  }
+
+  let distKM;
+  const oAU = currentOrigin.distFromSun;
+  const dAU = currentDest.distFromSun;
+
+  if ((currentOrigin.id==='earth'&&currentDest.id==='moon') || (currentOrigin.id==='moon'&&currentDest.id==='earth')) {
+    distKM = 384400;
+  } else if (currentOrigin.id==='moon') {
+    distKM = Math.abs(dAU - 1.0) * AU_KM + 384400;
+  } else if (currentDest.id==='moon') {
+    distKM = Math.abs(oAU - 1.0) * AU_KM + 384400;
+  } else {
+    distKM = Math.abs(dAU - oAU) * AU_KM;
+  }
+
+  const distLY = distKM / LY_KM;
+  const distAU = distKM / AU_KM;
+  const distLM = distKM / LM_KM;
+  const distLS = distKM / LS_KM;
+
+  document.getElementById('resOrigin').textContent = currentOrigin.name;
+  document.getElementById('resDest').textContent = currentDest.name;
+  document.getElementById('resLY').textContent = formatLY(distLY);
+  document.getElementById('resKM').textContent = formatSci(distKM) + ' km';
+  document.getElementById('resAU').textContent = formatNum(distAU) + ' AU';
+  document.getElementById('resLM').textContent = formatNum(distLM) + ' mnt';
+  document.getElementById('resLS').textContent = formatNum(distLS) + ' dtk';
+
+  document.getElementById('travelPlane').textContent = formatTime(distKM / PLANE_KMH);
+  document.getElementById('travelRocket').textContent = formatTime(distKM / ROCKET_KMH);
+  document.getElementById('travelLight').textContent = formatTime(distKM / LIGHT_KMH);
+
+  const refs = [
+    { icon:'🌍☀️', label:'Jarak Bumi–Matahari', km: AU_KM },
+    { icon:'🌍🌙', label:'Jarak Bumi–Bulan', km: 384400 },
+    { icon:'🌀', label:'Diameter Bima Sakti', km: 100000*LY_KM },
+  ];
+  document.getElementById('compareItems').innerHTML = refs.map((r,i) => {
+    const ratio = distKM / r.km;
+    const txt = ratio>=1e9?`× ${(ratio/1e9).toFixed(2)} mlr` : ratio>=1e6?`× ${(ratio/1e6).toFixed(2)} jt` : ratio>=1000?`× ${(ratio/1000).toFixed(1)} rb` : ratio>=1?`× ${ratio.toFixed(2)}` : `${(ratio*100).toFixed(3)}%`;
+    return (i>0?'<div class="separator"></div>':'')+`<div class="compare-item"><span class="compare-icon">${r.icon}</span><span class="compare-text">${r.label}</span><span class="compare-ratio">${txt}</span></div>`;
+  }).join('');
+
+  document.getElementById('funFact').textContent = currentDest.fact || currentOrigin.fact || 'Alam semesta sungguh luar biasa!';
+  document.getElementById('resultPanel').classList.add('visible');
+  document.getElementById('resultPanel').scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+// FORMAT HELPERS
+function formatLY(ly) {
+  if (ly < 1/3600/24/365.25) return (ly * 365.25*24*3600).toFixed(4) + ' dtk cahaya';
+  if (ly < 1/24/365.25) return (ly * 365.25*24*60).toFixed(4) + ' mnt cahaya';
+  if (ly < 1/365.25) return (ly * 365.25*24).toFixed(4) + ' jam cahaya';
+  if (ly < 1) return ly.toFixed(6);
+  if (ly < 1000) return ly.toFixed(4);
+  if (ly < 1e6) return (ly/1000).toFixed(3)+' ribu';
+  if (ly < 1e9) return (ly/1e6).toFixed(3)+' juta';
+  if (ly < 1e12) return (ly/1e9).toFixed(3)+' miliar';
+  return (ly/1e12).toFixed(3)+' triliun';
+}
+
+function formatDistShort(km) {
+  const ly = km / LY_KM;
+  if (ly < 0.01) return (km/AU_KM).toFixed(3)+' AU';
+  if (ly < 1) return (ly*365.25*24).toFixed(1)+' jm cahaya';
+  if (ly < 1000) return ly.toFixed(2)+' th cahaya';
+  if (ly < 1e6) return (ly/1000).toFixed(1)+' ribu th';
+  if (ly < 1e9) return (ly/1e6).toFixed(1)+' jt th';
+  return (ly/1e9).toFixed(1)+' mlr th';
+}
+
+function formatNum(n) {
+  if (n < 0.001) return n.toExponential(3);
+  if (n < 1) return n.toFixed(4);
+  if (n < 1000) return n.toFixed(2);
+  if (n < 1e6) return (n/1000).toFixed(2)+'K';
+  if (n < 1e9) return (n/1e6).toFixed(2)+'M';
+  if (n < 1e12) return (n/1e9).toFixed(2)+'B';
+  return n.toExponential(3);
+}
+
+function formatSci(n) {
+  if (n < 1e6) return Math.round(n).toLocaleString('id');
+  if (n < 1e9) return (n/1e6).toFixed(3)+' juta';
+  if (n < 1e12) return (n/1e9).toFixed(3)+' miliar';
+  if (n < 1e15) return (n/1e12).toFixed(3)+' triliun';
+  return n.toExponential(3);
+}
+
+function formatTime(hours) {
+  if (hours < 1/3600000) return (hours*3600000000).toFixed(2)+' µs';
+  if (hours < 1/3600) return (hours*3600000).toFixed(2)+' ms';
+  if (hours < 1/60) return (hours*3600).toFixed(2)+' dtk';
+  if (hours < 1) return (hours*60).toFixed(2)+' mnt';
+  if (hours < 24) return hours.toFixed(2)+' jam';
+  const d = hours/24;
+  if (d < 365) return d.toFixed(1)+' hari';
+  const y = d/365.25;
+  if (y < 1000) return y.toFixed(1)+' thn';
+  if (y < 1e6) return (y/1000).toFixed(2)+' ribu thn';
+  if (y < 1e9) return (y/1e6).toFixed(2)+' juta thn';
+  if (y < 1e12) return (y/1e9).toFixed(2)+' miliar thn';
+  return y.toExponential(2)+' thn';
+}
+
+// Service Worker
+if ('serviceWorker' in navigator) {
+  const sw = `const C='kosmik-v1';self.addEventListener('install',e=>e.waitUntil(caches.open(C).then(c=>c.addAll(['./']))));self.addEventListener('fetch',e=>e.respondWith(caches.match(e.request).then(r=>r||fetch(e.request))));`;
+  const blob = new Blob([sw], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+
+// Manifest
+const manifest = { name:'Kosmik — Penjelajah Jarak Antariksa', short_name:'Kosmik', start_url:'./', display:'standalone', background_color:'#030712', theme_color:'#030712', description:'Kalkulator jarak antar benda langit', icons:[{src:"data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><rect width='512' height='512' fill='%23030712' rx='80'/><text y='340' x='256' text-anchor='middle' font-size='280'>🌌</text></svg>",sizes:'512x512',type:'image/svg+xml'}] };
+const mLink = document.createElement('link');
+mLink.rel = 'manifest';
+mLink.href = URL.createObjectURL(new Blob([JSON.stringify(manifest)], {type:'application/json'}));
+document.head.appendChild(mLink);
+
+updateButtons();
+</script>
+</body>
+</html>
